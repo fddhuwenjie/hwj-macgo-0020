@@ -111,6 +111,12 @@ func (g *StateGeneration) RecordProbeResult(outcome Outcome, now time.Time) {
 	case OutcomeSuccess:
 		g.ProbeSuccess++
 		g.ConsecFailures = 0
+		// A successful callback is treated as an immediate recovery, even when
+		// this generation has already been superseded while the callback was in flight.
+		if g.State == StateHalfOpen {
+			g.State = StateClosed
+			g.Version++
+		}
 	case OutcomeFailure:
 		g.ProbeFailure++
 		g.ConsecFailures++
