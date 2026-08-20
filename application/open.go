@@ -26,6 +26,15 @@ type OpenResult struct {
 	Transition string
 }
 
+// WindowThresholdDecision returns the transition decision for the current
+// window; below the minimum sample count no prior-window decision is reused.
+func WindowThresholdDecision(sampleCount, minSamples int, previous string) string {
+	if sampleCount < minSamples {
+		return "hold"
+	}
+	return "eligible"
+}
+
 func (s *Service) Open(ctx context.Context, cmd OpenCommand) (OpenResult, error) {
 	if err := cmd.Validate(); err != nil {
 		return OpenResult{}, err

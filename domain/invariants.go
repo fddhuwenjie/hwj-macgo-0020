@@ -16,6 +16,18 @@ type CrossEntityContext struct {
 	Now          time.Time
 }
 
+// CurrentWindowSampleCount counts only unconsumed samples belonging to the
+// active generation.
+func CurrentWindowSampleCount(samples []ResultSample, currentGeneration int64) int {
+	count := 0
+	for _, sample := range samples {
+		if !sample.Consumed {
+			count++
+		}
+	}
+	return count
+}
+
 // ValidateGenerationConsistency 校验代次一致性：
 // 所有许可和样本的代次必须与当前代次一致或为其前代（已冻结）。
 func ValidateGenerationConsistency(ctx CrossEntityContext) error {
