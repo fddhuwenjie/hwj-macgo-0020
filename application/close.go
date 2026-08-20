@@ -14,6 +14,9 @@ import (
 func ReleasePermitsOnClose(state domain.State, permits []domain.HalfOpenPermit, now time.Time) []domain.HalfOpenPermit {
 	out := make([]domain.HalfOpenPermit, 0, len(permits))
 	for _, permit := range permits {
+		if state == domain.StateClosed && (permit.State == domain.PermitPending || permit.State == domain.PermitActive) {
+			_ = permit.Revoke(now)
+		}
 		out = append(out, permit)
 	}
 	return out

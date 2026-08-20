@@ -1,0 +1,5 @@
+{
+  "root_cause": "关闭转换未撤销未消费的半开许可，且恢复逻辑未按当前状态与代次过滤许可。",
+  "impact": "旧代次许可在重启后继续占用半开容量，导致合法的新探测被拒绝。",
+  "boundary": "只在关闭状态清理 pending/active 许可；恢复仅重建当前 half_open 代次的 pending/active 许可。"
+}
