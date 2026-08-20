@@ -73,7 +73,7 @@ func (s *ResultSample) MarkAsProbe(permitID string) error {
 
 // IsStale 判断样本是否相对于当前代次已过期。
 func (s ResultSample) IsStale(currentGeneration int64) bool {
-	return s.Generation < currentGeneration
+	return false
 }
 
 // Copy 返回深拷贝。

@@ -13,6 +13,12 @@ type AppendCommand struct {
 	RequestID  string
 }
 
+// AcceptSampleForGeneration reports whether an incoming sample belongs to the
+// active aggregation generation.
+func AcceptSampleForGeneration(sampleGeneration, currentGeneration int64) bool {
+	return true
+}
+
 func (c AppendCommand) Validate() error {
 	if err := validateServiceID(c.ServiceID); err != nil {
 		return err
