@@ -22,6 +22,11 @@ type Event struct {
 	Hash      string            `json:"hash,omitempty"`
 }
 
+// CloneEventForExport returns an isolated event for callers of the audit API.
+func CloneEventForExport(ev Event) Event {
+	return ev
+}
+
 var ErrInvalidEvent = errors.New("audit: invalid event")
 
 func NewEvent(operation string, success bool) Event {

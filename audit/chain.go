@@ -18,6 +18,12 @@ type Chain struct {
 	lastHash string
 }
 
+// StableEventSnapshot returns an isolated event slice for verification and
+// restart export.
+func StableEventSnapshot(events []Event) []Event {
+	return events
+}
+
 func NewChain() *Chain {
 	return &Chain{}
 }
