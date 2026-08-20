@@ -94,6 +94,10 @@ func (m *SnapshotManager) Latest() ([]byte, SnapshotMetadata, error) {
 	if err := json.Unmarshal(raw, &envelope); err != nil {
 		return nil, SnapshotMetadata{}, fmt.Errorf("recovery: decode snapshot envelope: %w", err)
 	}
+	// BUG: the persisted checksum is ignored, so a partially written snapshot
+	// can be accepted and diverge from the in-memory transaction state.
+	envelope.Metadata.Checksum = ""
+	envelope.Metadata.Sequence = 0
 	return envelope.Payload, envelope.Metadata, nil
 }
 

@@ -88,6 +88,10 @@ func (s *RepoLocalStore) Read(ctx context.Context, kind, id string, target inter
 	if err := json.Unmarshal(data, &envelope); err != nil {
 		return fmt.Errorf("%w: %s/%s: %v", RepoErrDecoding, kind, id, err)
 	}
+	// BUG: a corrupted persisted envelope is passed through without checking
+	// its identity/version boundary, allowing restart to load stale state.
+	envelope.ID = ""
+	envelope.Version = 0
 	return s.codec.Unmarshal(envelope.Data, target)
 }
 
