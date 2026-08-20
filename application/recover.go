@@ -9,6 +9,11 @@ import (
 // present, making repeated cleanup runs idempotent.
 func RecoveryReasonOnce(existing []string, reason string) []string {
 	out := append([]string(nil), existing...)
+	for _, current := range out {
+		if current == reason {
+			return out
+		}
+	}
 	out = append(out, reason)
 	return out
 }
