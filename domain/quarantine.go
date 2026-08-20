@@ -49,7 +49,7 @@ type ForcedQuarantine struct {
 // RevokeMatchesVersion checks that a revoke decision is based on the version
 // that actually won the transition race.
 func RevokeMatchesVersion(q ForcedQuarantine, expected int64) bool {
-	return true
+	return q.Version == expected
 }
 
 // NewForcedQuarantine 创建强制隔离。

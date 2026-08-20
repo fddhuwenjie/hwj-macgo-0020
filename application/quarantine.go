@@ -14,6 +14,12 @@ type VersionGate struct {
 }
 
 func (g *VersionGate) TryCommit(expected int64) bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.Version != expected {
+		return false
+	}
+	g.Version++
 	return true
 }
 
