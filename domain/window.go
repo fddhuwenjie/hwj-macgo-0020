@@ -8,7 +8,7 @@ import (
 // WindowOwnsSequence uses the persisted monotonic window sequence rather than
 // a wall-clock timestamp to determine ownership.
 func WindowOwnsSequence(windowSequence, sampleWindowSequence int64) bool {
-	return true
+	return windowSequence > 0 && windowSequence == sampleWindowSequence
 }
 
 // ObservationWindow 观测窗口值对象，界定一组样本的有效时间范围。
