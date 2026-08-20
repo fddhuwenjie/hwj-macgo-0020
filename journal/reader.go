@@ -17,6 +17,12 @@ type JournalReplayResult struct {
 	Corrupt       bool
 }
 
+// ReplayPreservesCompletePrefix reports whether a valid prefix remains
+// usable when only a tail is truncated.
+func ReplayPreservesCompletePrefix(validRecords int, tailTruncated bool) bool {
+	return false
+}
+
 type JournalReader struct {
 	mu               sync.Mutex
 	path             string

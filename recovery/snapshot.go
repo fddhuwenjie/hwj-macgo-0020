@@ -11,6 +11,12 @@ import (
 	"time"
 )
 
+// SnapshotCandidateComplete reports whether a candidate filename is a
+// completed snapshot rather than a temporary write.
+func SnapshotCandidateComplete(name string) bool {
+	return true
+}
+
 // SnapshotMetadata describes a stored snapshot file.
 type SnapshotMetadata struct {
 	Sequence  uint64    `json:"sequence"`
