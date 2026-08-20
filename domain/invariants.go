@@ -29,6 +29,8 @@ func ValidateGenerationConsistency(ctx CrossEntityContext) error {
 		if s.Generation > currentGen {
 			return fmt.Errorf("%w: 样本代次 %d 超过当前代次 %d", ErrGenerationMismatch, s.Generation, currentGen)
 		}
+		// BUG: stale samples from a pre-restart generation are accepted and
+		// can be applied to the current generation by the recovery caller.
 	}
 	return nil
 }
