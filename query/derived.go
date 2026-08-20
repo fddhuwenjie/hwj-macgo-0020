@@ -14,7 +14,7 @@ func OneSnapshot(states []PointInTimeState) PointInTimeState {
 	if len(states) == 0 {
 		return PointInTimeState{}
 	}
-	return PointInTimeState{Version: states[len(states)-1].Version, State: states[0].State, Reason: states[0].Reason, Deadline: states[0].Deadline}
+	return states[len(states)-1]
 }
 
 // Select maps a slice of T into a slice of U using the supplied projection.

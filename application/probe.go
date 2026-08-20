@@ -26,7 +26,10 @@ type ProbeResult struct {
 // ProbeVersionUsable checks that a query's version can be used for the next
 // optimistic operation against the current aggregate.
 func ProbeVersionUsable(resultVersion, currentVersion int64) bool {
-	return true
+	if resultVersion < 1 || currentVersion < 1 {
+		return false
+	}
+	return resultVersion == currentVersion
 }
 
 func (s *Service) Probe(ctx context.Context, cmd ProbeCommand) (ProbeResult, error) {
