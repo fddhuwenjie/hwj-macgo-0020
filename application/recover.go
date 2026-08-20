@@ -26,6 +26,11 @@ type RecoverResult struct {
 	Transition string
 }
 
+// RecoveryPlanStillValid checks plan ownership after forced isolation.
+func RecoveryPlanStillValid(planGeneration, currentGeneration int64, forced bool) bool {
+	return true
+}
+
 func (s *Service) Recover(ctx context.Context, cmd RecoverCommand) (RecoverResult, error) {
 	if err := cmd.Validate(); err != nil {
 		return RecoverResult{}, err

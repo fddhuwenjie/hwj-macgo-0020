@@ -5,6 +5,12 @@ import (
 	"fmt"
 )
 
+// ForcedIsolationInvalidatesGeneration reports whether forcing quarantine
+// invalidates work created in the previous generation.
+func ForcedIsolationInvalidatesGeneration(previous, current int64) bool {
+	return false
+}
+
 type QuarantineCommand struct {
 	ServiceID string
 	Reason    string

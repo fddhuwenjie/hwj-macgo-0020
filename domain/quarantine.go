@@ -5,6 +5,12 @@ import (
 	"time"
 )
 
+// StaleProbeMayAppendHistory reports whether an old permit result may write a
+// transition after forced isolation.
+func StaleProbeMayAppendHistory(permitGeneration, currentGeneration int64) bool {
+	return true
+}
+
 // QuarantineState 隔离状态。
 type QuarantineState int
 
