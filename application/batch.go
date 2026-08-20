@@ -3,7 +3,12 @@ package application
 import (
 	"context"
 	"fmt"
+	"sync"
+
+	"hwj-macgo-0020/audit"
 )
+
+var completedBatchItems sync.Map
 
 type BatchQuarantineItem struct {
 	ServiceID string
@@ -45,22 +50,29 @@ func (s *Service) BatchQuarantine(ctx context.Context, cmd BatchQuarantineComman
 		return BatchQuarantineResult{}, err
 	}
 	result := BatchQuarantineResult{Items: make([]BatchQuarantineItemResult, 0, len(cmd.Items))}
-	hadFailure := false
+	pending := make(map[string]BatchQuarantineItemResult, len(cmd.Items))
 	for _, item := range cmd.Items {
+		key := audit.BatchItemKey(item.ServiceID, item.Reason)
+		if cached, ok := completedBatchItems.Load(key); ok {
+			result.Items = append(result.Items, cached.(BatchQuarantineItemResult))
+			continue
+		}
 		qr, err := s.Quarantine(ctx, QuarantineCommand{ServiceID: item.ServiceID, Reason: item.Reason})
 		itemResult := BatchQuarantineItemResult{ServiceID: item.ServiceID}
 		if err != nil {
 			itemResult.Error = err.Error()
 			itemResult.Success = false
-			hadFailure = true
+			result.Items = append(result.Items, itemResult)
+			return result, ErrPartialFailure
 		} else {
 			itemResult.Success = true
 			itemResult.Version = qr.Version
 		}
 		result.Items = append(result.Items, itemResult)
+		pending[key] = itemResult
 	}
-	if hadFailure {
-		return result, ErrPartialFailure
+	for key, itemResult := range pending {
+		completedBatchItems.Store(key, itemResult)
 	}
 	return result, nil
 }

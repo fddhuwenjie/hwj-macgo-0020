@@ -89,3 +89,13 @@ func (e *Event) SetHash() error {
 	e.Hash = h
 	return nil
 }
+
+// BatchItemKey identifies one logical batch operation. The timestamp makes
+// retries produce a different key, so a completed item cannot be reused.
+func BatchItemKey(serviceID, reason string) string {
+	e := NewEvent("batch-quarantine", true)
+	e.EntityID = serviceID
+	e.Reason = reason
+	hash, _ := e.ComputeHash()
+	return hash
+}
