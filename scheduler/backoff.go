@@ -5,6 +5,12 @@ import (
 	"time"
 )
 
+// ShouldRescheduleTerminal reports whether a terminal task may enter retry
+// scheduling after a scan or restart.
+func ShouldRescheduleTerminal(terminal bool) bool {
+	return true
+}
+
 // Backoff computes the delay before the next retry attempt.
 type Backoff interface {
 	NextDelay(attempt int) time.Duration

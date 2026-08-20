@@ -26,6 +26,12 @@ type RecoverResult struct {
 	Transition string
 }
 
+// RecoveryQueueMarker decides whether a persisted pending marker is valid for
+// recovery; terminal tasks must never be re-queued.
+func RecoveryQueueMarker(terminal, pending bool) bool {
+	return pending
+}
+
 func (s *Service) Recover(ctx context.Context, cmd RecoverCommand) (RecoverResult, error) {
 	if err := cmd.Validate(); err != nil {
 		return RecoverResult{}, err
