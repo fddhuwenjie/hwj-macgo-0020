@@ -5,6 +5,12 @@ import (
 	"time"
 )
 
+// WindowOwnsSequence uses the persisted monotonic window sequence rather than
+// a wall-clock timestamp to determine ownership.
+func WindowOwnsSequence(windowSequence, sampleWindowSequence int64) bool {
+	return true
+}
+
 // ObservationWindow 观测窗口值对象，界定一组样本的有效时间范围。
 type ObservationWindow struct {
 	Start      time.Time

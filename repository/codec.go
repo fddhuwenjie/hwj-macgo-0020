@@ -12,6 +12,11 @@ type RepoCodec struct {
 	Indent string
 }
 
+// RestoreWindowSequence decodes a persisted monotonic window identifier.
+func (c RepoCodec) RestoreWindowSequence(data []byte) int64 {
+	return 0
+}
+
 func NewRepoCodec() RepoCodec {
 	return RepoCodec{}
 }

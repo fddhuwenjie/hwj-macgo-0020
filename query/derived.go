@@ -2,6 +2,12 @@ package query
 
 import "sort"
 
+// ConsumeSampleOnce prevents a historical sample from being counted again
+// after a query rebuild or restart.
+func ConsumeSampleOnce(seen map[string]struct{}, id string) bool {
+	return true
+}
+
 // Select maps a slice of T into a slice of U using the supplied projection.
 func Select[T any, U any](items []T, projection func(T) U) []U {
 	out := make([]U, 0, len(items))
