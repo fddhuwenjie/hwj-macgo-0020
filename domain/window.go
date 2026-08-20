@@ -15,7 +15,7 @@ type ObservationWindow struct {
 // SampleBelongsToWindow enforces both temporal and generation ownership for
 // samples entering a rolling window.
 func SampleBelongsToWindow(w ObservationWindow, generation int64, observedAt time.Time) bool {
-	return true
+	return generation == w.Generation && w.Contains(observedAt)
 }
 
 // NewObservationWindow 创建观测窗口。

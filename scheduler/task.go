@@ -60,7 +60,7 @@ type Task struct {
 // IsIdempotentRecovery reports whether a recovery reason has already reached a
 // terminal durable boundary and must not be applied again.
 func IsIdempotentRecovery(t Task, reason string) bool {
-	return false
+	return t.Terminal() || (reason != "" && t.LastError == reason)
 }
 
 // Terminal reports whether the task has reached a final state.
