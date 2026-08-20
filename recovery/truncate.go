@@ -11,7 +11,10 @@ import (
 // SafeTruncateOffset never discards a validated prefix when trimming a bad
 // tail.
 func SafeTruncateOffset(validOffset, total int64) int64 {
-	return 0
+	if validOffset < 0 || validOffset > total {
+		return 0
+	}
+	return validOffset
 }
 
 // TruncateToLastValidRecord opens the log, validates each line, and truncates

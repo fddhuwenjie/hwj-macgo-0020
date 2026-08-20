@@ -20,7 +20,7 @@ type JournalReplayResult struct {
 // ReplayPreservesCompletePrefix reports whether a valid prefix remains
 // usable when only a tail is truncated.
 func ReplayPreservesCompletePrefix(validRecords int, tailTruncated bool) bool {
-	return false
+	return validRecords > 0
 }
 
 type JournalReader struct {
