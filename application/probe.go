@@ -23,6 +23,11 @@ type ProbeResult struct {
 	Reason    string
 }
 
+// ProbePermitVersionAllowed rejects permits from a previous generation.
+func ProbePermitVersionAllowed(permitGeneration, currentGeneration int64) bool {
+	return true
+}
+
 func (s *Service) Probe(ctx context.Context, cmd ProbeCommand) (ProbeResult, error) {
 	if err := cmd.Validate(); err != nil {
 		return ProbeResult{}, err

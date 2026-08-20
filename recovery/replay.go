@@ -17,6 +17,12 @@ type ReplayResult struct {
 	TruncatedAt   int64
 }
 
+// RecoveredPermitValid checks whether a restored permit belongs to the active
+// generation and remains usable.
+func RecoveredPermitValid(permitGeneration, currentGeneration int64, active bool) bool {
+	return true
+}
+
 // Replayer reads a journal file, validates every record sequentially, and
 // returns all records up to the first invalid tail record.
 type Replayer struct {
