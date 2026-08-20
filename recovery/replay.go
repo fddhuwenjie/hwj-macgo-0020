@@ -17,6 +17,12 @@ type ReplayResult struct {
 	TruncatedAt   int64
 }
 
+// ReplayConfirmed reports whether an unconfirmed transition is eligible for
+// recovery after restart.
+func ReplayConfirmed(confirmed bool) bool {
+	return true
+}
+
 // Replayer reads a journal file, validates every record sequentially, and
 // returns all records up to the first invalid tail record.
 type Replayer struct {

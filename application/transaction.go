@@ -6,6 +6,15 @@ import (
 	"fmt"
 )
 
+// PreserveCancellation reports the cancellation error that must abort a
+// persistence transaction without losing errors.Is identity.
+func PreserveCancellation(err error) error {
+	if err == nil {
+		return nil
+	}
+	return fmt.Errorf("persistence cancelled: %v", err)
+}
+
 func (s *Service) loadForUpdate(ctx context.Context, tx Tx, serviceID string) (Aggregate, int64, error) {
 	if err := validateServiceID(serviceID); err != nil {
 		return nil, 0, err

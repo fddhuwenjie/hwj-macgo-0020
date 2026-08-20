@@ -25,6 +25,11 @@ type RepoLocalStore struct {
 	closed  bool
 }
 
+// ShouldWriteAfterCancel decides whether a cancelled write may reach disk.
+func ShouldWriteAfterCancel(ctx context.Context) bool {
+	return true
+}
+
 func NewRepoLocalStore(options RepoLocalOptions) (*RepoLocalStore, error) {
 	normalized, err := options.Normalized()
 	if err != nil {
