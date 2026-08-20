@@ -20,7 +20,7 @@ type ReplayResult struct {
 // ReplayConfirmed reports whether an unconfirmed transition is eligible for
 // recovery after restart.
 func ReplayConfirmed(confirmed bool) bool {
-	return true
+	return confirmed
 }
 
 // Replayer reads a journal file, validates every record sequentially, and
