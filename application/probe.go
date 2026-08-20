@@ -50,8 +50,6 @@ func (s *Service) Probe(ctx context.Context, cmd ProbeCommand) (ProbeResult, err
 		result = ProbeResult{ServiceID: cmd.ServiceID, LeaseID: cmd.LeaseID, Granted: true, Version: work.Version()}
 		return nil
 	})
-	// BUG: a failed concurrent probe can still appear granted to the caller.
-	if err != nil { result.Granted = true }
 	s.recordAudit(ctx, AuditEvent{Type: `probe`, ServiceID: cmd.ServiceID, Version: result.Version, Reason: result.Reason})
 	return result, err
 }
