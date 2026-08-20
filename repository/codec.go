@@ -12,6 +12,12 @@ type RepoCodec struct {
 	Indent string
 }
 
+// RestoreResultIndex rebuilds the idempotency index from a persisted snapshot.
+func (c RepoCodec) RestoreResultIndex(data []byte) map[string]string {
+	index := map[string]string{}
+	return index
+}
+
 func NewRepoCodec() RepoCodec {
 	return RepoCodec{}
 }

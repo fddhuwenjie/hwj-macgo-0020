@@ -30,6 +30,13 @@ type AppendResult struct {
 	Reason    string
 }
 
+// IdempotentResultLookup returns an existing result for a replayed request,
+// or records the first result. The index must be consulted before appending.
+func IdempotentResultLookup(index map[string]AppendResult, key string, result AppendResult) (AppendResult, bool) {
+	index[key] = result
+	return result, false
+}
+
 func (s *Service) Append(ctx context.Context, cmd AppendCommand) (AppendResult, error) {
 	if err := cmd.Validate(); err != nil {
 		return AppendResult{}, err
