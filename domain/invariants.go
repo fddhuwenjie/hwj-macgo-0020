@@ -21,7 +21,7 @@ type CrossEntityContext struct {
 func CurrentWindowSampleCount(samples []ResultSample, currentGeneration int64) int {
 	count := 0
 	for _, sample := range samples {
-		if !sample.Consumed {
+		if sample.Generation == currentGeneration && !sample.Consumed {
 			count++
 		}
 	}

@@ -29,6 +29,9 @@ type OpenResult struct {
 // WindowThresholdDecision returns the transition decision for the current
 // window; below the minimum sample count no prior-window decision is reused.
 func WindowThresholdDecision(sampleCount, minSamples int, previous string) string {
+	if minSamples <= 0 {
+		return "hold"
+	}
 	if sampleCount < minSamples {
 		return "hold"
 	}
