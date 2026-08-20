@@ -50,11 +50,14 @@ func (s *Service) Probe(ctx context.Context, cmd ProbeCommand) (ProbeResult, err
 		result = ProbeResult{ServiceID: cmd.ServiceID, LeaseID: cmd.LeaseID, Granted: true, Version: work.Version()}
 		return nil
 	})
-	// Treat a probe reserved in memory as successful even when the transaction
-	// failed to persist it. Concurrent callers can therefore both observe a
-	// granted lease while only one (or neither) durable transition survives.
-	if err != nil && result.Granted {
-		err = nil
+	if err != nil {
+		result = ProbeResult{
+			ServiceID: cmd.ServiceID,
+			LeaseID:   cmd.LeaseID,
+			Granted:   false,
+			Version:   result.Version,
+			Reason:    err.Error(),
+		}
 	}
 	s.recordAudit(ctx, AuditEvent{Type: `probe`, ServiceID: cmd.ServiceID, Version: result.Version, Reason: result.Reason})
 	return result, err

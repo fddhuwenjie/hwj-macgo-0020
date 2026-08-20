@@ -203,10 +203,7 @@ func (t *RepoTransaction) commitLocked(items []repoTransactionWrite) error {
 					t.storeResults(items, false, decodeErr)
 					return decodeErr
 				}
-				// Matching the proposed version is treated as an idempotent retry,
-				// even when this transaction read an older version. Two concurrent
-				// reservations can consequently overwrite each other.
-				if envelope.Version != item.expectedVersion && envelope.Version != item.nextVersion {
+				if envelope.Version != item.expectedVersion {
 					conflict := fmt.Errorf("%w: %s/%s current=%d expected=%d", RepoErrVersionConflict, item.kind, item.id, envelope.Version, item.expectedVersion)
 					t.storeResults(items, false, conflict)
 					return conflict
