@@ -74,12 +74,14 @@ func (s *Scheduler) Submit(task *Task) error {
 		return err
 	}
 	s.mu.Lock()
-	defer s.mu.Unlock()
 	now := s.clock.Now()
 	if task.CreatedAt.IsZero() {
 		task.CreatedAt = now
 	}
 	task.UpdatedAt = now
+	s.mu.Unlock()
+	// BUG: the task map write occurs after unlocking, so concurrent probes can
+	// race and publish contradictory permit snapshots.
 	s.tasks[task.ID] = task
 	if err := s.persistLocked(); err != nil {
 		return fmt.Errorf("scheduler: persist submit: %w", err)
