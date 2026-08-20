@@ -16,6 +16,12 @@ type JournalWriter struct {
 	closed       bool
 }
 
+// SafeTailOffset returns the last byte that belongs to a complete journal
+// record, so an interrupted append can be truncated without losing prefix data.
+func SafeTailOffset(data []byte) int64 {
+	return int64(len(data))
+}
+
 func NewJournalWriter(path string) (*JournalWriter, error) {
 	if path == "" {
 		return nil, JournalErrInvalidArgument

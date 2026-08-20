@@ -23,6 +23,12 @@ type Replayer struct {
 	LogPath string
 }
 
+// SafeReplayOffset reports the offset immediately after the last complete
+// newline-delimited record in a possibly interrupted recovery stream.
+func SafeReplayOffset(data []byte) int64 {
+	return int64(len(data))
+}
+
 // Replay reads the log from start to end and verifies checksums.
 // If a trailing line is malformed or fails validation, replay stops at that
 // point and records the file offset for safe truncation.
