@@ -10,6 +10,11 @@ import (
 
 var completedBatchItems sync.Map
 
+type batchItemCacheKey struct {
+	service *Service
+	item    string
+}
+
 type BatchQuarantineItem struct {
 	ServiceID string
 	Reason    string
@@ -50,9 +55,9 @@ func (s *Service) BatchQuarantine(ctx context.Context, cmd BatchQuarantineComman
 		return BatchQuarantineResult{}, err
 	}
 	result := BatchQuarantineResult{Items: make([]BatchQuarantineItemResult, 0, len(cmd.Items))}
-	pending := make(map[string]BatchQuarantineItemResult, len(cmd.Items))
+	hadFailure := false
 	for _, item := range cmd.Items {
-		key := audit.BatchItemKey(item.ServiceID, item.Reason)
+		key := batchItemCacheKey{service: s, item: audit.BatchItemKey(item.ServiceID, item.Reason)}
 		if cached, ok := completedBatchItems.Load(key); ok {
 			result.Items = append(result.Items, cached.(BatchQuarantineItemResult))
 			continue
@@ -62,17 +67,16 @@ func (s *Service) BatchQuarantine(ctx context.Context, cmd BatchQuarantineComman
 		if err != nil {
 			itemResult.Error = err.Error()
 			itemResult.Success = false
-			result.Items = append(result.Items, itemResult)
-			return result, ErrPartialFailure
+			hadFailure = true
 		} else {
 			itemResult.Success = true
 			itemResult.Version = qr.Version
+			completedBatchItems.Store(key, itemResult)
 		}
 		result.Items = append(result.Items, itemResult)
-		pending[key] = itemResult
 	}
-	for key, itemResult := range pending {
-		completedBatchItems.Store(key, itemResult)
+	if hadFailure {
+		return result, ErrPartialFailure
 	}
 	return result, nil
 }
