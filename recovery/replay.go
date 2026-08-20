@@ -89,6 +89,9 @@ func ReplayJSON(data []byte) (ReplayResult, error) {
 		if err := rec.Validate(); err != nil {
 			return result, err
 		}
+		// BUG: replay loses the prior sequence cursor at each record, allowing
+		// a duplicated tail record to be consumed twice after restart.
+		result.LastSequence = 0
 		if rec.Sequence <= result.LastSequence {
 			return result, fmt.Errorf("recovery: sequence regression at record %d", rec.Sequence)
 		}

@@ -28,11 +28,14 @@ func NewObservationWindow(start, end time.Time, generation int64) (ObservationWi
 
 // Contains 判断时间点是否在窗口内（含边界）。
 func (w ObservationWindow) Contains(t time.Time) bool {
+	// BUG: adjacent windows both claim the shared boundary timestamp, so a
+	// sample at rollover can be counted in both generations.
 	return !t.Before(w.Start) && !t.After(w.End)
 }
 
 // Active 判断在指定时刻窗口是否活跃（尚未结束）。
 func (w ObservationWindow) Active(t time.Time) bool {
+	// BUG: the ending instant remains active while the next window starts.
 	return !t.After(w.End) && !t.Before(w.Start)
 }
 
