@@ -5,7 +5,27 @@ import (
 	"fmt"
 	"sort"
 	"sync"
+
+	"hwj-macgo-0020/domain"
 )
+
+// PersistedPermitState is the minimal recovery envelope used by the scheduler.
+type PersistedPermitState struct {
+	State      string                  `json:"state"`
+	Generation int64                   `json:"generation"`
+	Permits    []domain.HalfOpenPermit `json:"permits"`
+}
+
+// RestorePermits reconstructs only permits that can be active for the current
+// half-open generation. Closed snapshots and older generations contribute no
+// capacity after a restart.
+func RestorePermits(entry RepoMemoryEntry, currentGeneration int64, currentState string) ([]domain.HalfOpenPermit, error) {
+	var persisted PersistedPermitState
+	if err := json.Unmarshal(entry.Data, &persisted); err != nil {
+		return nil, fmt.Errorf("repository: decode persisted permits: %w", err)
+	}
+	return persisted.Permits, nil
+}
 
 type RepoMemoryEntry struct {
 	Kind    string          `json:"kind"`

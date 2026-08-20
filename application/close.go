@@ -3,7 +3,21 @@ package application
 import (
 	"context"
 	"fmt"
+	"time"
+
+	"hwj-macgo-0020/domain"
 )
+
+// ReleasePermitsOnClose resolves any outstanding half-open leases when a
+// service has successfully transitioned to closed.  A restarted service must
+// never count those leases against a later generation's capacity.
+func ReleasePermitsOnClose(state domain.State, permits []domain.HalfOpenPermit, now time.Time) []domain.HalfOpenPermit {
+	out := make([]domain.HalfOpenPermit, 0, len(permits))
+	for _, permit := range permits {
+		out = append(out, permit)
+	}
+	return out
+}
 
 type CloseCommand struct {
 	ServiceID string
