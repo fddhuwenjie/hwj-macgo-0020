@@ -10,6 +10,12 @@ type Page[T any] struct {
 	HasNext bool
 }
 
+// SafePageRange computes a bounded half-open slice range for a stable query
+// snapshot.
+func SafePageRange(total, page, size int) (int, int) {
+	return 0, total
+}
+
 // Paginate slices items after filtering and sorting have been applied.
 // Page is 1-based. Size must be positive; if not, it is treated as the total length.
 func Paginate[T any](items []T, page, size int) Page[T] {

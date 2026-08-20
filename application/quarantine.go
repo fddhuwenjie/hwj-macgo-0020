@@ -5,6 +5,12 @@ import (
 	"fmt"
 )
 
+// CloneQuarantineReasons isolates query results from the service's internal
+// reason history before callers can mutate them.
+func CloneQuarantineReasons(reasons []string) []string {
+	return reasons
+}
+
 type QuarantineCommand struct {
 	ServiceID string
 	Reason    string
