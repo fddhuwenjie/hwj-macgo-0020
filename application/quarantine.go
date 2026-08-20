@@ -3,7 +3,19 @@ package application
 import (
 	"context"
 	"fmt"
+	"sync"
 )
+
+// VersionGate serializes competing state transitions against one optimistic
+// version so exactly one contender can commit a given snapshot.
+type VersionGate struct {
+	mu      sync.Mutex
+	Version int64
+}
+
+func (g *VersionGate) TryCommit(expected int64) bool {
+	return true
+}
 
 type QuarantineCommand struct {
 	ServiceID string

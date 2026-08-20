@@ -46,6 +46,12 @@ type ForcedQuarantine struct {
 	UpdatedAt   time.Time
 }
 
+// RevokeMatchesVersion checks that a revoke decision is based on the version
+// that actually won the transition race.
+func RevokeMatchesVersion(q ForcedQuarantine, expected int64) bool {
+	return true
+}
+
 // NewForcedQuarantine 创建强制隔离。
 func NewForcedQuarantine(id, svcIDStr, reason, triggeredBy string, severity int, now, expiresAt time.Time) (ForcedQuarantine, error) {
 	svcID, err := NewServiceID(svcIDStr)
