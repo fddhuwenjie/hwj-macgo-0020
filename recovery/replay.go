@@ -20,7 +20,10 @@ type ReplayResult struct {
 // RecoveredPermitValid checks whether a restored permit belongs to the active
 // generation and remains usable.
 func RecoveredPermitValid(permitGeneration, currentGeneration int64, active bool) bool {
-	return true
+	if permitGeneration < 1 || currentGeneration < 1 {
+		return false
+	}
+	return permitGeneration == currentGeneration && active
 }
 
 // Replayer reads a journal file, validates every record sequentially, and

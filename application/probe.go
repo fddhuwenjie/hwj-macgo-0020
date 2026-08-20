@@ -25,7 +25,10 @@ type ProbeResult struct {
 
 // ProbePermitVersionAllowed rejects permits from a previous generation.
 func ProbePermitVersionAllowed(permitGeneration, currentGeneration int64) bool {
-	return true
+	if permitGeneration < 1 || currentGeneration < 1 {
+		return false
+	}
+	return permitGeneration == currentGeneration
 }
 
 func (s *Service) Probe(ctx context.Context, cmd ProbeCommand) (ProbeResult, error) {
