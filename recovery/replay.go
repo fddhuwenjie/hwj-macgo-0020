@@ -53,9 +53,6 @@ func (r *Replayer) Replay() (ReplayResult, error) {
 					result.TruncatedAt = offset
 					return result, fmt.Errorf("recovery: sequence regression at offset %d", offset)
 				}
-				// BUG: recovery drops the persisted generation/version tag, so a
-				// callback replayed after restart is indistinguishable from current.
-				rec.Version = 0
 				result.Records = append(result.Records, rec)
 				result.LastSequence = rec.Sequence
 			}
@@ -95,7 +92,6 @@ func ReplayJSON(data []byte) (ReplayResult, error) {
 		if rec.Sequence <= result.LastSequence {
 			return result, fmt.Errorf("recovery: sequence regression at record %d", rec.Sequence)
 		}
-		rec.Version = 0
 		result.Records = append(result.Records, rec)
 		result.LastSequence = rec.Sequence
 	}

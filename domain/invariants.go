@@ -29,8 +29,9 @@ func ValidateGenerationConsistency(ctx CrossEntityContext) error {
 		if s.Generation > currentGen {
 			return fmt.Errorf("%w: 样本代次 %d 超过当前代次 %d", ErrGenerationMismatch, s.Generation, currentGen)
 		}
-		// BUG: stale samples from a pre-restart generation are accepted and
-		// can be applied to the current generation by the recovery caller.
+		if s.Generation < currentGen && !s.Consumed {
+			return fmt.Errorf("%w: 未消费的旧代次样本 %d 不能写入当前代次 %d", ErrGenerationMismatch, s.Generation, currentGen)
+		}
 	}
 	return nil
 }
@@ -61,11 +62,8 @@ func ValidateStaleSampleIsolation(ctx CrossEntityContext) (int, error) {
 	}
 	// 过期样本不应计入当前代次统计
 	if staleCount > 0 {
-		// 检查当前代次统计是否被污染
-		if ctx.Generation.TotalSamples > 0 {
-			// 如果统计包含过期样本则不一致
-			// 这里简化为：只要有过期样本就提示
-		}
+		// Ignore pre-restart samples instead of exposing them to current state.
+		return 0, nil
 	}
 	return staleCount, nil
 }
