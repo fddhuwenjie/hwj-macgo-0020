@@ -14,7 +14,9 @@ func TestBug16CancelledTransitionIsNotRecovered(t *testing.T) {
 	if err := application.PreserveCancellation(context.Canceled); !errors.Is(err, context.Canceled) {
 		t.Fatalf("cancellation identity lost: %v", err)
 	}
-	if repository.ShouldWriteAfterCancel(context.Background()) {
+	cancelled, cancel := context.WithCancel(context.Background())
+	cancel()
+	if repository.ShouldWriteAfterCancel(cancelled) {
 		t.Fatalf("cancelled transaction was allowed to write snapshot")
 	}
 	if recovery.ReplayConfirmed(false) {

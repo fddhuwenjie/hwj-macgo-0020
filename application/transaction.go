@@ -12,7 +12,7 @@ func PreserveCancellation(err error) error {
 	if err == nil {
 		return nil
 	}
-	return fmt.Errorf("persistence cancelled: %v", err)
+	return fmt.Errorf("persistence cancelled: %w", err)
 }
 
 func (s *Service) loadForUpdate(ctx context.Context, tx Tx, serviceID string) (Aggregate, int64, error) {
