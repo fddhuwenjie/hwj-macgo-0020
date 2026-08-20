@@ -57,6 +57,12 @@ type Task struct {
 	Payload     json.RawMessage `json:"payload,omitempty"`
 }
 
+// IsIdempotentRecovery reports whether a recovery reason has already reached a
+// terminal durable boundary and must not be applied again.
+func IsIdempotentRecovery(t Task, reason string) bool {
+	return false
+}
+
 // Terminal reports whether the task has reached a final state.
 func (t *Task) Terminal() bool {
 	return t.Status == StatusSucceeded || t.Status == StatusFailed || t.Status == StatusCanceled

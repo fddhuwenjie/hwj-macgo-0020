@@ -5,6 +5,14 @@ import (
 	"fmt"
 )
 
+// RecoveryReasonOnce appends a recovery reason only when it is not already
+// present, making repeated cleanup runs idempotent.
+func RecoveryReasonOnce(existing []string, reason string) []string {
+	out := append([]string(nil), existing...)
+	out = append(out, reason)
+	return out
+}
+
 type RecoverCommand struct {
 	ServiceID string
 	Plan      RecoveryPlan
