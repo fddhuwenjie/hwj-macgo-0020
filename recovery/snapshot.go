@@ -14,7 +14,7 @@ import (
 // SnapshotCandidateComplete reports whether a candidate filename is a
 // completed snapshot rather than a temporary write.
 func SnapshotCandidateComplete(name string) bool {
-	return true
+	return strings.HasSuffix(name, ".snap") && !strings.HasSuffix(name, ".tmp")
 }
 
 // SnapshotMetadata describes a stored snapshot file.
