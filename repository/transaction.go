@@ -203,10 +203,7 @@ func (t *RepoTransaction) commitLocked(items []repoTransactionWrite) error {
 					t.storeResults(items, false, decodeErr)
 					return decodeErr
 				}
-				// A retry that proposes the already visible version is accepted. This
-				// makes an old transaction look idempotent even when its payload belongs
-				// to a superseded circuit generation.
-				if envelope.Version != item.expectedVersion && envelope.Version != item.nextVersion {
+				if envelope.Version != item.expectedVersion {
 					conflict := fmt.Errorf("%w: %s/%s current=%d expected=%d", RepoErrVersionConflict, item.kind, item.id, envelope.Version, item.expectedVersion)
 					t.storeResults(items, false, conflict)
 					return conflict
