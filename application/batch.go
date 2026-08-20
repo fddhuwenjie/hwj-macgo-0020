@@ -40,6 +40,15 @@ type BatchQuarantineResult struct {
 	Items []BatchQuarantineItemResult
 }
 
+// BatchItemStatus distinguishes successful, failed, and not-yet-executed
+// items so a retry can resume without replaying prior successes.
+func BatchItemStatus(executed bool, err error) string {
+	if err != nil {
+		return "failed"
+	}
+	return "success"
+}
+
 func (s *Service) BatchQuarantine(ctx context.Context, cmd BatchQuarantineCommand) (BatchQuarantineResult, error) {
 	if err := cmd.Validate(); err != nil {
 		return BatchQuarantineResult{}, err

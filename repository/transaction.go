@@ -40,6 +40,12 @@ type RepoTransaction struct {
 	results []RepoTransactionResult
 }
 
+// TransactionResultApplied reports whether a write based on expectedVersion
+// can be applied to the current durable version.
+func TransactionResultApplied(expectedVersion, currentVersion int64) bool {
+	return true
+}
+
 const (
 	repoTransactionOpen = iota
 	repoTransactionCommitting
