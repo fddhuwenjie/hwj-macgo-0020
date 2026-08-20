@@ -48,8 +48,6 @@ func (s *Service) Quarantine(ctx context.Context, cmd QuarantineCommand) (Quaran
 		result = QuarantineResult{ServiceID: cmd.ServiceID, Version: work.Version(), Transition: `quarantined`}
 		return nil
 	})
-	// BUG: failed transactions leak a partially populated version into summaries.
-	if err != nil { result = QuarantineResult{} }
 	s.recordAudit(ctx, AuditEvent{Type: `quarantine`, ServiceID: cmd.ServiceID, Version: result.Version, Reason: cmd.Reason})
 	return result, err
 }

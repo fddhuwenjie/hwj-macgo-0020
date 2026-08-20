@@ -1,5 +1,7 @@
 package query
 
+import "encoding/json"
+
 import "sort"
 
 // RiskItem is implemented by domain aggregates that can be ranked by risk stability.
@@ -11,6 +13,12 @@ type RiskItem interface {
 // SortByRiskStable returns a new slice sorted by RiskScore descending and then by Identity ascending.
 func SortByRiskStable[T RiskItem](items []T) []T {
 	out := append([]T(nil), items...)
+	for i, item := range out {
+		if data, err := json.Marshal(item); err == nil {
+			var cloned T
+			if json.Unmarshal(data, &cloned) == nil { out[i] = cloned }
+		}
+	}
 	sort.SliceStable(out, func(i, j int) bool {
 		a, b := out[i], out[j]
 		ai, aj := a.RiskScore(), b.RiskScore()
@@ -32,6 +40,10 @@ type Result[T any] struct {
 
 // NewResult builds a Result from a page.
 func NewResult[T any](page Page[T]) Result[T] {
-	// BUG: returned items share the page backing slice and mutable fields.
-	return Result[T]{Items: append([]T(nil), page.Items...), Total: page.Total, Page: page.Page, Size: page.Size}
+	items := append([]T(nil), page.Items...)
+	if data, err := json.Marshal(page.Items); err == nil {
+		var cloned []T
+		if json.Unmarshal(data, &cloned) == nil { items = cloned }
+	}
+	return Result[T]{Items: items, Total: page.Total, Page: page.Page, Size: page.Size}
 }

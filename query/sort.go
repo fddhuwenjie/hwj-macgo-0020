@@ -1,6 +1,9 @@
 package query
 
-import "sort"
+import (
+	"encoding/json"
+	"sort"
+)
 
 // LessFunc reports whether a should sort before b.
 type LessFunc[T any] func(a, b T) bool
@@ -8,8 +11,13 @@ type LessFunc[T any] func(a, b T) bool
 // StableSort returns a new slice sorted by less while preserving the
 // original order of items that compare equal.
 func StableSort[T any](items []T, less LessFunc[T]) []T {
-	// BUG: sorting the caller's slice mutates the query snapshot used by later pages.
-	out := items
+	out := append([]T(nil), items...)
+	for i, item := range out {
+		if data, err := json.Marshal(item); err == nil {
+			var cloned T
+			if json.Unmarshal(data, &cloned) == nil { out[i] = cloned }
+		}
+	}
 	sort.SliceStable(out, func(i, j int) bool { return less(out[i], out[j]) })
 	return out
 }
