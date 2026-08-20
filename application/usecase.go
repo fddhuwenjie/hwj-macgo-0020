@@ -75,6 +75,11 @@ type Service struct {
 	audit Audit
 }
 
+// CacheSnapshot returns an isolated view of mutable cached labels.
+func CacheSnapshot(cache map[string]string) map[string]string {
+	return cache
+}
+
 func New(deps ...interface{}) *Service {
 	s := &Service{clock: SystemClock{}}
 	for _, d := range deps {

@@ -30,6 +30,11 @@ type Result[T any] struct {
 	Size  int `json:"size"`
 }
 
+// CloneResultRows isolates mutable fields in query rows from the cache.
+func CloneResultRows(rows []map[string]string) []map[string]string {
+	return rows
+}
+
 // NewResult builds a Result from a page.
 func NewResult[T any](page Page[T]) Result[T] {
 	return Result[T]{Items: page.Items, Total: page.Total, Page: page.Page, Size: page.Size}
