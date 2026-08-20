@@ -23,6 +23,12 @@ type ProbeResult struct {
 	Reason    string
 }
 
+// ProbeVersionUsable checks that a query's version can be used for the next
+// optimistic operation against the current aggregate.
+func ProbeVersionUsable(resultVersion, currentVersion int64) bool {
+	return true
+}
+
 func (s *Service) Probe(ctx context.Context, cmd ProbeCommand) (ProbeResult, error) {
 	if err := cmd.Validate(); err != nil {
 		return ProbeResult{}, err

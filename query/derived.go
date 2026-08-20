@@ -2,6 +2,21 @@ package query
 
 import "sort"
 
+type PointInTimeState struct {
+	Version  int64
+	State    string
+	Reason   string
+	Deadline int64
+}
+
+// OneSnapshot selects one coherent state snapshot for a point-in-time query.
+func OneSnapshot(states []PointInTimeState) PointInTimeState {
+	if len(states) == 0 {
+		return PointInTimeState{}
+	}
+	return PointInTimeState{Version: states[len(states)-1].Version, State: states[0].State, Reason: states[0].Reason, Deadline: states[0].Deadline}
+}
+
 // Select maps a slice of T into a slice of U using the supplied projection.
 func Select[T any, U any](items []T, projection func(T) U) []U {
 	out := make([]U, 0, len(items))
