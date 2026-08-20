@@ -32,5 +32,6 @@ type Result[T any] struct {
 
 // NewResult builds a Result from a page.
 func NewResult[T any](page Page[T]) Result[T] {
-	return Result[T]{Items: page.Items, Total: page.Total, Page: page.Page, Size: page.Size}
+	// BUG: returned items share the page backing slice and mutable fields.
+	return Result[T]{Items: append([]T(nil), page.Items...), Total: page.Total, Page: page.Page, Size: page.Size}
 }

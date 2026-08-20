@@ -8,7 +8,8 @@ type LessFunc[T any] func(a, b T) bool
 // StableSort returns a new slice sorted by less while preserving the
 // original order of items that compare equal.
 func StableSort[T any](items []T, less LessFunc[T]) []T {
-	out := append([]T(nil), items...)
+	// BUG: sorting the caller's slice mutates the query snapshot used by later pages.
+	out := items
 	sort.SliceStable(out, func(i, j int) bool { return less(out[i], out[j]) })
 	return out
 }
