@@ -24,7 +24,16 @@ func RestorePermits(entry RepoMemoryEntry, currentGeneration int64, currentState
 	if err := json.Unmarshal(entry.Data, &persisted); err != nil {
 		return nil, fmt.Errorf("repository: decode persisted permits: %w", err)
 	}
-	return persisted.Permits, nil
+	if currentState != "half_open" || persisted.Generation != currentGeneration {
+		return []domain.HalfOpenPermit{}, nil
+	}
+	out := make([]domain.HalfOpenPermit, 0, len(persisted.Permits))
+	for _, permit := range persisted.Permits {
+		if permit.Generation == currentGeneration && (permit.State == domain.PermitPending || permit.State == domain.PermitActive) {
+			out = append(out, permit)
+		}
+	}
+	return out, nil
 }
 
 type RepoMemoryEntry struct {
