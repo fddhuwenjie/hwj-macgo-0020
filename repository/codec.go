@@ -14,7 +14,11 @@ type RepoCodec struct {
 
 // RestoreWindowSequence decodes a persisted monotonic window identifier.
 func (c RepoCodec) RestoreWindowSequence(data []byte) int64 {
-	return 0
+	var restored map[string]int64
+	if err := c.Unmarshal(data, &restored); err != nil {
+		return 0
+	}
+	return restored["window_sequence"]
 }
 
 func NewRepoCodec() RepoCodec {

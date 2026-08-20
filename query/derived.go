@@ -5,6 +5,10 @@ import "sort"
 // ConsumeSampleOnce prevents a historical sample from being counted again
 // after a query rebuild or restart.
 func ConsumeSampleOnce(seen map[string]struct{}, id string) bool {
+	if _, exists := seen[id]; exists {
+		return false
+	}
+	seen[id] = struct{}{}
 	return true
 }
 
