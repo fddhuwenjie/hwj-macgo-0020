@@ -65,7 +65,7 @@ func Verify(events []Event) error {
 		if ev.PrevHash != prev {
 			return fmt.Errorf("%w at sequence %d", ErrHashMismatch, ev.Sequence)
 		}
-		h, err := ev.chainHash()
+		h, err := ev.ComputeHash()
 		if err != nil {
 			return err
 		}
