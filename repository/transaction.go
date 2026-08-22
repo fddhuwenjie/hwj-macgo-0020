@@ -170,6 +170,7 @@ func (t *RepoTransaction) commitLocked(items []repoTransactionWrite) error {
 		return RepoErrClosed
 	}
 	backups := make([]repoTransactionBackup, 0, len(items))
+	written := 0
 	for _, item := range items {
 		path, err := t.store.paths.ObjectPath(item.kind, item.id)
 		if err != nil {
@@ -210,11 +211,9 @@ func (t *RepoTransaction) commitLocked(items []repoTransactionWrite) error {
 				}
 			}
 		}
-		backups = append(backups, repoTransactionBackup{path: path, data: append([]byte(nil), current...), existed: exists})
-	}
-	written := 0
-	for index, item := range items {
-		if err := writeFileAtomic(backups[index].path, item.data, t.store.options.FileMode, t.store.options.TempPrefix, t.store.options.SyncAfterWrite); err != nil {
+		backup := repoTransactionBackup{path: path, data: append([]byte(nil), current...), existed: exists}
+		backups = append(backups, backup)
+		if err := writeFileAtomic(backup.path, item.data, t.store.options.FileMode, t.store.options.TempPrefix, t.store.options.SyncAfterWrite); err != nil {
 			for back := written - 1; back >= 0; back-- {
 				_ = restoreTransactionBackup(backups[back], t.store.options.FileMode)
 			}
