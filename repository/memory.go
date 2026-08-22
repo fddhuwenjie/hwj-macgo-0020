@@ -46,7 +46,27 @@ func (s *RepoMemoryStore) Load(kind, id string) (RepoMemoryEntry, bool, error) {
 	return entry, true, nil
 }
 
+// Save stores the entry under kind/id, overwriting any existing entry.
+// Version checking is not performed here; callers needing optimistic
+// concurrency control should use CompareAndSave, which validates
+// expectedVersion against the in-memory entry before replacing it.
 func (s *RepoMemoryStore) Save(kind, id string, version int64, data interface{}) error {
+	return s.CompareAndSave(kind, id, -1, version, data)
+}
+
+// CompareAndSave atomically validates expectedVersion against the current
+// in-memory entry and replaces it when the precondition holds.
+//
+// expectedVersion semantics mirror RepoLocalStore.CompareAndWrite:
+//   - < 0: no version precondition (unconditional write).
+//   - == 0: the entry must not yet exist (create).
+//   - > 0: must exactly match the durable entry's current version.
+//
+// The version check and the replacement happen under the write lock, so a
+// concurrent Save/CompareAndSave cannot land a fresher version between the
+// check and the store. A mismatch returns RepoErrVersionConflict so callers
+// can distinguish a stale snapshot from other failures.
+func (s *RepoMemoryStore) CompareAndSave(kind, id string, expectedVersion int64, version int64, data interface{}) error {
 	kind, err := repoSafeSegment(kind)
 	if err != nil {
 		return err
@@ -62,9 +82,22 @@ func (s *RepoMemoryStore) Save(kind, id string, version int64, data interface{})
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	byKind, ok := s.entries[kind]
-	if !ok {
-		byKind = map[string]RepoMemoryEntry{}
-		s.entries[kind] = byKind
+	exists := ok && byKind[id].Kind != ""
+	if !exists {
+		if expectedVersion == 0 || expectedVersion < 0 {
+			if !ok {
+				byKind = map[string]RepoMemoryEntry{}
+				s.entries[kind] = byKind
+			}
+			s.sequence++
+			byKind[id] = RepoMemoryEntry{Kind: kind, ID: id, Version: version, Data: append([]byte(nil), payload...)}
+			return nil
+		}
+		return fmt.Errorf("%w: %s/%s: expected version %d but object missing", RepoErrVersionConflict, kind, id, expectedVersion)
+	}
+	current := byKind[id]
+	if expectedVersion >= 0 && current.Version != expectedVersion {
+		return fmt.Errorf("%w: %s/%s: expected version %d, durable version %d", RepoErrVersionConflict, kind, id, expectedVersion, current.Version)
 	}
 	s.sequence++
 	byKind[id] = RepoMemoryEntry{Kind: kind, ID: id, Version: version, Data: append([]byte(nil), payload...)}

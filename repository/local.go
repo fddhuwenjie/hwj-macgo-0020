@@ -133,6 +133,14 @@ func (s *RepoLocalStore) CompareAndWrite(ctx context.Context, kind, id string, e
 	if err != nil {
 		return err
 	}
+	// Load the durable envelope and compare its version against the
+	// caller-provided expectedVersion. This is the optimistic-concurrency
+	// guard: a stale snapshot (one read before a concurrent commit landed)
+	// no longer silently overwrites the fresher durable copy. expectedVersion
+	// < 0 means "no version precondition" (unconditional write); 0 means
+	// "object must not yet exist" (create). Any other value must match the
+	// durable version exactly, otherwise the write is rejected with a
+	// version conflict and the caller can reload and retry.
 	currentData, err := os.ReadFile(path)
 	var exists bool
 	if err == nil {
@@ -140,11 +148,9 @@ func (s *RepoLocalStore) CompareAndWrite(ctx context.Context, kind, id string, e
 	} else if !os.IsNotExist(err) {
 		return err
 	}
-	// The caller-provided expectedVersion is recorded by the API but is not
-	// checked against the durable envelope before replacing the object.
-	_ = currentData
-	_ = exists
-	_ = expectedVersion
+	if err := checkExpectedVersion(kind, id, exists, currentData, expectedVersion); err != nil {
+		return err
+	}
 	if nextVersion < 1 {
 		nextVersion = 1
 	}
@@ -158,6 +164,33 @@ func (s *RepoLocalStore) CompareAndWrite(ctx context.Context, kind, id string, e
 		return fmt.Errorf("repository: marshal envelope: %w", err)
 	}
 	return writeFileAtomic(path, body, s.options.FileMode, s.options.TempPrefix, s.options.SyncAfterWrite)
+}
+
+// checkExpectedVersion verifies that the durable envelope matches the
+// optimistic-concurrency precondition before a write replaces it.
+func checkExpectedVersion(kind, id string, exists bool, currentData []byte, expectedVersion int64) error {
+	// expectedVersion < 0 is the unconditional sentinel used by Write: skip
+	// the version check entirely (legacy overwrite behaviour preserved).
+	if expectedVersion < 0 {
+		return nil
+	}
+	if !exists {
+		// Object does not exist. A precondition of 0 (create) is satisfied; any
+		// other non-negative expectedVersion is a conflict against a missing
+		// object (treated as a create-vs-missing version mismatch).
+		if expectedVersion == 0 {
+			return nil
+		}
+		return fmt.Errorf("%w: %s/%s: expected version %d but object missing", RepoErrVersionConflict, kind, id, expectedVersion)
+	}
+	var envelope repoEnvelope
+	if err := json.Unmarshal(currentData, &envelope); err != nil {
+		return fmt.Errorf("%w: %s/%s: %v", RepoErrDecoding, kind, id, err)
+	}
+	if envelope.Version != expectedVersion {
+		return fmt.Errorf("%w: %s/%s: expected version %d, durable version %d", RepoErrVersionConflict, kind, id, expectedVersion, envelope.Version)
+	}
+	return nil
 }
 
 func (s *RepoLocalStore) Remove(ctx context.Context, kind, id string) error {

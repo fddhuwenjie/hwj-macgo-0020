@@ -1,10 +1,14 @@
 package repository
 
-import "errors"
+import (
+	"errors"
+
+	"hwj-macgo-0020/domain"
+)
 
 var (
 	RepoErrObjectMissing   = errors.New("repository: object missing")
-	RepoErrVersionConflict = errors.New("repository: version conflict")
+	RepoErrVersionConflict = domain.ErrVersionConflict
 	RepoErrPathUnsafe      = errors.New("repository: unsafe path")
 	RepoErrDecoding        = errors.New("repository: decoding failed")
 	RepoErrClosed          = errors.New("repository: closed")

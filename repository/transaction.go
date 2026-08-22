@@ -170,6 +170,11 @@ func (t *RepoTransaction) commitLocked(items []repoTransactionWrite) error {
 		return RepoErrClosed
 	}
 	backups := make([]repoTransactionBackup, 0, len(items))
+	// Validate every queued expectedVersion against the durable envelope
+	// before mutating anything. The whole pass runs under the store lock, so a
+	// concurrent single-write or transaction cannot land a fresher version
+	// between this check and the writes below — closing the stale-snapshot
+	// overwrite window that previously affected batch commits.
 	for _, item := range items {
 		path, err := t.store.paths.ObjectPath(item.kind, item.id)
 		if err != nil {
@@ -184,9 +189,10 @@ func (t *RepoTransaction) commitLocked(items []repoTransactionWrite) error {
 			t.storeResults(items, false, err)
 			return err
 		}
-		// Commit serializes writes under the store lock, but it no longer
-		// validates the queued expectedVersion against the durable envelope.
-		_ = item.expectedVersion
+		if err := checkExpectedVersion(item.kind, item.id, exists, current, item.expectedVersion); err != nil {
+			t.storeResults(items, false, err)
+			return err
+		}
 		backups = append(backups, repoTransactionBackup{path: path, data: append([]byte(nil), current...), existed: exists})
 	}
 	written := 0
