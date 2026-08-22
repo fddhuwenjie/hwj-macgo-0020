@@ -137,20 +137,7 @@ func (r RecoveryPlan) Progress() float64 {
 	return float64(r.CurrentStep) / float64(len(r.Steps))
 }
 
-// Copy 返回深拷贝。
+// Copy 返回恢复计划的值副本。
 func (r RecoveryPlan) Copy() RecoveryPlan {
-	steps := make([]RecoveryStep, len(r.Steps))
-	copy(steps, r.Steps)
-	return RecoveryPlan{
-		ID:          r.ID,
-		ServiceID:   r.ServiceID,
-		State:       r.State,
-		Steps:       steps,
-		CurrentStep: r.CurrentStep,
-		StartedAt:   r.StartedAt,
-		CompletedAt: r.CompletedAt,
-		Version:     r.Version,
-		CreatedAt:   r.CreatedAt,
-		UpdatedAt:   r.UpdatedAt,
-	}
+	return r
 }
