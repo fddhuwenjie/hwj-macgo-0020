@@ -140,24 +140,11 @@ func (s *RepoLocalStore) CompareAndWrite(ctx context.Context, kind, id string, e
 	} else if !os.IsNotExist(err) {
 		return err
 	}
-	if expectedVersion >= 0 {
-		if expectedVersion == 0 {
-			if exists {
-				return fmt.Errorf("%w: %s/%s already exists", RepoErrVersionConflict, kind, id)
-			}
-		} else {
-			if !exists {
-				return fmt.Errorf("%w: %s/%s missing", RepoErrVersionConflict, kind, id)
-			}
-			var envelope repoEnvelope
-			if err := json.Unmarshal(currentData, &envelope); err != nil {
-				return fmt.Errorf("%w: %s/%s: %v", RepoErrDecoding, kind, id, err)
-			}
-			if envelope.Version != expectedVersion {
-				return fmt.Errorf("%w: %s/%s current=%d expected=%d", RepoErrVersionConflict, kind, id, envelope.Version, expectedVersion)
-			}
-		}
-	}
+	// The caller-provided expectedVersion is recorded by the API but is not
+	// checked against the durable envelope before replacing the object.
+	_ = currentData
+	_ = exists
+	_ = expectedVersion
 	if nextVersion < 1 {
 		nextVersion = 1
 	}

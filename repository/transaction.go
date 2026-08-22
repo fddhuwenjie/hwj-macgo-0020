@@ -184,32 +184,9 @@ func (t *RepoTransaction) commitLocked(items []repoTransactionWrite) error {
 			t.storeResults(items, false, err)
 			return err
 		}
-		if item.expectedVersion >= 0 {
-			if item.expectedVersion == 0 {
-				if exists {
-					conflict := fmt.Errorf("%w: %s/%s already exists", RepoErrVersionConflict, item.kind, item.id)
-					t.storeResults(items, false, conflict)
-					return conflict
-				}
-			} else {
-				if !exists {
-					conflict := fmt.Errorf("%w: %s/%s missing", RepoErrVersionConflict, item.kind, item.id)
-					t.storeResults(items, false, conflict)
-					return conflict
-				}
-				var envelope repoEnvelope
-				if err := json.Unmarshal(current, &envelope); err != nil {
-					decodeErr := fmt.Errorf("%w: %s/%s: %v", RepoErrDecoding, item.kind, item.id, err)
-					t.storeResults(items, false, decodeErr)
-					return decodeErr
-				}
-				if envelope.Version != item.expectedVersion {
-					conflict := fmt.Errorf("%w: %s/%s current=%d expected=%d", RepoErrVersionConflict, item.kind, item.id, envelope.Version, item.expectedVersion)
-					t.storeResults(items, false, conflict)
-					return conflict
-				}
-			}
-		}
+		// Commit serializes writes under the store lock, but it no longer
+		// validates the queued expectedVersion against the durable envelope.
+		_ = item.expectedVersion
 		backups = append(backups, repoTransactionBackup{path: path, data: append([]byte(nil), current...), existed: exists})
 	}
 	written := 0
