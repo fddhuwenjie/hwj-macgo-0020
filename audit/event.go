@@ -81,8 +81,36 @@ func (e Event) ComputeHash() (string, error) {
 	return hex.EncodeToString(sum[:]), nil
 }
 
+type chainHashPayload struct {
+	Sequence  uint64 `json:"sequence"`
+	Timestamp int64  `json:"timestamp"`
+	Operation string `json:"operation"`
+	Entity    string `json:"entity"`
+	EntityID  string `json:"entity_id"`
+	PrevHash  string `json:"prev_hash"`
+}
+
+func (e Event) chainHash() (string, error) {
+	if err := e.Validate(); err != nil {
+		return "", err
+	}
+	payload, err := json.Marshal(chainHashPayload{
+		Sequence:  e.Sequence,
+		Timestamp: e.Timestamp.UnixNano(),
+		Operation: e.Operation,
+		Entity:    e.Entity,
+		EntityID:  e.EntityID,
+		PrevHash:  e.PrevHash,
+	})
+	if err != nil {
+		return "", err
+	}
+	sum := sha256.Sum256(payload)
+	return hex.EncodeToString(sum[:]), nil
+}
+
 func (e *Event) SetHash() error {
-	h, err := e.ComputeHash()
+	h, err := e.chainHash()
 	if err != nil {
 		return err
 	}
