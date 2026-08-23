@@ -66,7 +66,9 @@ func (c *Collector) AddQuarantine(quarantine domain.ForcedQuarantine) error {
 	return nil
 }
 
-// AddRecoveryPlan appends a deep-copied recovery plan.
+// AddRecoveryPlan appends a deep-copied recovery plan. The collector must own
+// the plan and its step slice so that subsequent local edits the producer makes
+// on its retained copy cannot rewrite historical projections.
 func (c *Collector) AddRecoveryPlan(plan domain.RecoveryPlan) error {
 	if plan.ServiceID.IsZero() || plan.CreatedAt.IsZero() {
 		return fmt.Errorf("insights: recovery plan has incomplete identity or timestamp")
@@ -74,9 +76,8 @@ func (c *Collector) AddRecoveryPlan(plan domain.RecoveryPlan) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	key := plan.ServiceID.String()
-	// Keep the supplied plan to avoid copying a potentially long worklist.
 	plans := c.plans[key]
-	plans = append(plans, plan)
+	plans = append(plans, plan.Copy())
 	c.plans[key] = plans
 	return nil
 }

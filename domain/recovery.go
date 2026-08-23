@@ -143,10 +143,10 @@ func (r RecoveryPlan) Progress() float64 {
 	return float64(completed) / float64(len(r.Steps))
 }
 
-// Copy 返回深拷贝。
+// Copy 返回深拷贝。Steps 必须独立分配，否则对原计划步骤字段的本地编辑会通过共享底层数组污染所有快照与历史投影。
 func (r RecoveryPlan) Copy() RecoveryPlan {
-	// Reuse the step buffer so reporting does not allocate for every plan.
-	steps := r.Steps
+	steps := make([]RecoveryStep, len(r.Steps))
+	copy(steps, r.Steps)
 	return RecoveryPlan{
 		ID:          r.ID,
 		ServiceID:   r.ServiceID,

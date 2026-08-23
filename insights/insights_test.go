@@ -274,6 +274,95 @@ func TestInvalidOptionsAndDuplicateFleetServices(t *testing.T) {
 	}
 }
 
+func TestCollectorOwnsRecoveryPlanAfterRegistration(t *testing.T) {
+	now := time.Date(2026, 8, 21, 12, 0, 0, 0, time.UTC)
+	serviceID := domain.MustNewServiceID("shipping-api")
+	collector := NewCollector()
+	producerPlan, err := domain.NewRecoveryPlan("plan-1", serviceID, []string{"a", "b", "c"}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := collector.AddRecoveryPlan(producerPlan); err != nil {
+		t.Fatal(err)
+	}
+	// Producer retains the plan for local rehearsal and ticks step 0 only on
+	// its own copy. The collector must already own an independent snapshot so
+	// this local edit cannot rewrite historical projections.
+	if err := producerPlan.Advance(now.Add(time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	view := collector.Snapshot(serviceID)
+	if len(view.Plans) != 1 {
+		t.Fatalf("expected one registered plan, got %d", len(view.Plans))
+	}
+	registered := view.Plans[0]
+	if registered.CurrentStep != 0 || registered.Steps[0].Done {
+		t.Fatalf("collector plan was mutated by producer-side advance: %+v", registered)
+	}
+	if got := registered.Progress(); got != 0 {
+		t.Fatalf("registered plan progress polluted by local edit: got %v want 0", got)
+	}
+	analyzer, err := NewAnalyzer(DefaultAnalyzerOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	report, err := collector.BuildServiceReport(analyzer, serviceID, now.Add(time.Minute))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if report.RecoveryProgress != 0 {
+		t.Fatalf("report progress leaked from producer-side edit: got %v want 0", report.RecoveryProgress)
+	}
+}
+
+func TestCollectorPreservesAlreadyAdvancedPlanProgress(t *testing.T) {
+	now := time.Date(2026, 8, 21, 12, 0, 0, 0, time.UTC)
+	serviceID := domain.MustNewServiceID("billing-api")
+	collector := NewCollector()
+	producerPlan, err := domain.NewRecoveryPlan("plan-2", serviceID, []string{"a", "b", "c"}, now.Add(-time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A plan that legitimately advanced one step before registration must
+	// continue to report its true progress after the collector owns it.
+	if err := producerPlan.Advance(now.Add(-time.Hour + time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	if err := collector.AddRecoveryPlan(producerPlan); err != nil {
+		t.Fatal(err)
+	}
+	view := collector.Snapshot(serviceID)
+	if got := view.Plans[0].Progress(); got != 1.0/3.0 {
+		t.Fatalf("registered plan lost its real progress: got %v want %v", got, 1.0/3.0)
+	}
+	// A later local edit on the producer copy must not change the snapshot.
+	if err := producerPlan.Advance(now.Add(time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	if got := collector.Snapshot(serviceID).Plans[0].Progress(); got != 1.0/3.0 {
+		t.Fatalf("registered plan progress mutated after the fact: got %v want %v", got, 1.0/3.0)
+	}
+}
+
+func TestRecoveryPlanCopyIsIndependent(t *testing.T) {
+	now := time.Date(2026, 8, 21, 12, 0, 0, 0, time.UTC)
+	serviceID := domain.MustNewServiceID("inventory-api")
+	original, err := domain.NewRecoveryPlan("plan-3", serviceID, []string{"a", "b"}, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	duplicate := original.Copy()
+	if err := original.Advance(now.Add(time.Second)); err != nil {
+		t.Fatal(err)
+	}
+	if duplicate.Steps[0].Done || duplicate.CurrentStep != 0 {
+		t.Fatalf("Copy aliases the step slice: %+v", duplicate)
+	}
+	if original.Steps[0].Done != true || original.CurrentStep != 1 {
+		t.Fatalf("original not advanced as expected: %+v", original)
+	}
+}
+
 func makeSnapshot(id string, serviceID domain.ServiceID, state domain.State, failureRatio float64, at time.Time) domain.HistorySnapshot {
 	return domain.HistorySnapshot{
 		ID:           id,
