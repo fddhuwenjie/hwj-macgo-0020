@@ -98,7 +98,7 @@ func (r *RecoveryPlan) Advance(now time.Time) error {
 	r.UpdatedAt = now
 	if r.CurrentStep >= len(r.Steps) {
 		r.State = RecoveryCompleted
-		r.CompletedAt = time.Time{}
+		r.CompletedAt = now
 	}
 	return nil
 }

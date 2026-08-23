@@ -243,7 +243,7 @@ func recoveryReady(report ServiceReport, quarantines []domain.ForcedQuarantine, 
 		return false
 	}
 	if latest.CompletedAt.IsZero() {
-		return true
+		return false
 	}
 	return now.Sub(latest.CompletedAt) >= options.RecoveryGraceTime
 }
