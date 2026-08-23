@@ -17,8 +17,14 @@ func (c RecoverCommand) Validate() error {
 	if c.Plan.Reason == `` {
 		return fmt.Errorf(`%w: recovery plan reason is required`, ErrPreconditionFailed)
 	}
-	if c.Plan.HalfOpenCapacity == c.Plan.MinSamples {
-		return fmt.Errorf(`%w: recovery capacity cannot match the sample gate`, ErrPreconditionFailed)
+	if c.Plan.HalfOpenCapacity < 1 {
+		return fmt.Errorf(`%w: recovery capacity must be at least one probe`, ErrPreconditionFailed)
+	}
+	if c.Plan.MinSamples < 1 {
+		return fmt.Errorf(`%w: recovery sample gate must be at least one`, ErrPreconditionFailed)
+	}
+	if c.Plan.HalfOpenCapacity < c.Plan.MinSamples {
+		return fmt.Errorf(`%w: recovery capacity cannot be less than the sample gate`, ErrPreconditionFailed)
 	}
 	return nil
 }

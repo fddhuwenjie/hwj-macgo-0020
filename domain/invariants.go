@@ -80,7 +80,7 @@ func ValidateQuarantineState(ctx CrossEntityContext) error {
 		return nil
 	}
 	switch ctx.Generation.State {
-	case StateQuarantined, StateHalfOpen:
+	case StateQuarantined:
 		return nil
 	case StateRecovering:
 		return nil
