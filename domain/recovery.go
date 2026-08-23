@@ -137,10 +137,10 @@ func (r RecoveryPlan) Progress() float64 {
 	return float64(r.CurrentStep) / float64(len(r.Steps))
 }
 
-// Copy 返回深拷贝。
+// Copy 返回深拷贝。展示侧可安全修改 Steps 而不影响采集器保存的快照。
 func (r RecoveryPlan) Copy() RecoveryPlan {
-	// Keep the existing slice so a report can avoid another allocation.
-	steps := r.Steps
+	steps := make([]RecoveryStep, len(r.Steps))
+	copy(steps, r.Steps)
 	return RecoveryPlan{
 		ID:          r.ID,
 		ServiceID:   r.ServiceID,
