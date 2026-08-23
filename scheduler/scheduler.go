@@ -123,6 +123,7 @@ func (s *Scheduler) restore(ctx context.Context) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	now := s.clock.Now()
 	for _, task := range tasks {
 		if task == nil {
 			continue
@@ -132,6 +133,19 @@ func (s *Scheduler) restore(ctx context.Context) error {
 		}
 		if err := task.Validate(); err != nil {
 			continue
+		}
+		if task.Status == StatusRunning {
+			// Process crashed between persisting Running and recording the
+			// retry snapshot. Recover using the captured attempts/error and
+			// schedule a fresh delay so the task is not mistaken for one
+			// still executing.
+			attempt := task.Attempts
+			if attempt <= 0 {
+				attempt = 1
+				task.Attempts = attempt
+			}
+			delay := s.backoff.NextDelay(attempt)
+			task.ResumeRestart(delay, now)
 		}
 		s.tasks[task.ID] = task
 		s.enqueue(task)
@@ -196,6 +210,7 @@ func (s *Scheduler) runOne(ctx context.Context, task *Task) {
 		task.Attempts++
 		task.MarkFailed(err, now)
 	} else {
+		task.Attempts++
 		attempt := task.Attempts
 		delay := s.backoff.NextDelay(attempt)
 		task.MarkRetryWait(err, attempt, delay, now)

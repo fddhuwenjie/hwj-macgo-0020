@@ -83,6 +83,7 @@ func (t *Task) Validate() error {
 func (t *Task) MarkSucceeded(now time.Time) {
 	t.Status = StatusSucceeded
 	t.LastError = ""
+	t.NextRun = time.Time{}
 	t.UpdatedAt = now
 }
 
@@ -92,18 +93,28 @@ func (t *Task) MarkFailed(err error, now time.Time) {
 	if err != nil {
 		t.LastError = err.Error()
 	}
+	t.NextRun = time.Time{}
 	t.UpdatedAt = now
 }
 
-// MarkRetryWait schedules another attempt.
+// MarkRetryWait schedules another attempt. It records the failure snapshot
+// (attempts, last error, next_run) and moves the task to retry_wait so a
+// restart does not mistake the task for one still executing.
 func (t *Task) MarkRetryWait(err error, attempt int, delay time.Duration, now time.Time) {
 	t.Attempts = attempt
-	if t.Status != StatusRunning {
-		t.Status = StatusRetryWait
-	}
+	t.Status = StatusRetryWait
 	if err != nil {
 		t.LastError = err.Error()
 	}
+	t.NextRun = now.Add(delay)
+	t.UpdatedAt = now
+}
+
+// ResumeRestart reclassifies a task whose prior lifecycle was interrupted
+// while it was running. It restores the failure snapshot captured before the
+// crash (Attempts, LastError) and schedules the next retry attempt from now.
+func (t *Task) ResumeRestart(delay time.Duration, now time.Time) {
+	t.Status = StatusRetryWait
 	t.NextRun = now.Add(delay)
 	t.UpdatedAt = now
 }
