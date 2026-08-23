@@ -192,13 +192,14 @@ func (s *Scheduler) runOne(ctx context.Context, task *Task) {
 	now := s.clock.Now()
 	if err == nil {
 		task.MarkSucceeded(now)
-	} else if task.Attempts+1 >= task.MaxAttempts {
-		task.Attempts++
-		task.MarkFailed(err, now)
 	} else {
-		attempt := task.Attempts
-		delay := s.backoff.NextDelay(attempt)
-		task.MarkRetryWait(err, attempt, delay, now)
+		task.Attempts++
+		if task.Attempts >= task.MaxAttempts {
+			task.MarkFailed(err, now)
+		} else {
+			delay := s.backoff.NextDelay(task.Attempts)
+			task.MarkRetryWait(err, task.Attempts, delay, now)
+		}
 	}
 	if persistErr := s.persistLocked(); persistErr != nil {
 		s.sendError(fmt.Errorf("scheduler: persist task result %s: %w", task.ID, persistErr))

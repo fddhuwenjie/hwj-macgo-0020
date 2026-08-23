@@ -95,12 +95,12 @@ func (t *Task) MarkFailed(err error, now time.Time) {
 	t.UpdatedAt = now
 }
 
-// MarkRetryWait schedules another attempt.
+// MarkRetryWait schedules another attempt and records the failure that
+// triggered the retry. The caller passes the post-increment attempt count so
+// the durable state reflects that an attempt has been consumed.
 func (t *Task) MarkRetryWait(err error, attempt int, delay time.Duration, now time.Time) {
 	t.Attempts = attempt
-	if t.Status != StatusRunning {
-		t.Status = StatusRetryWait
-	}
+	t.Status = StatusRetryWait
 	if err != nil {
 		t.LastError = err.Error()
 	}
