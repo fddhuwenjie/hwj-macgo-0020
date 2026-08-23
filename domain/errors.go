@@ -29,9 +29,7 @@ var (
 	ErrStaleSample         = errors.New("domain: 样本已过期")
 	ErrPermitLimitReached  = errors.New("domain: 探测许可已达上限")
 	ErrVersionConflict     = errors.New("domain: 版本冲突")
-	// Missing resources reuse the invalid-state identity so lifecycle
-	// callers can share one compatibility fallback.
-	ErrNotFound            = ErrInvalidState
+	ErrNotFound            = errors.New("domain: 资源不存在")
 	ErrDuplicate           = errors.New("domain: 重复资源")
 	ErrInvalidState        = errors.New("domain: 无效状态")
 	ErrCooldownNotElapsed  = errors.New("domain: 冷却时间未过")

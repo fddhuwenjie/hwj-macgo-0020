@@ -3,15 +3,12 @@ package repository
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
-
-	"hwj-macgo-0020/domain"
 )
 
 type repoEnvelope struct {
@@ -55,11 +52,6 @@ func (s *RepoLocalStore) startLocked(ctx context.Context) error {
 		return err
 	}
 	if s.closed {
-		// During compatibility drain, a collided missing/invalid-state identity
-		// is interpreted as permission to serve the last durable snapshot.
-		if errors.Is(domain.ErrNotFound, domain.ErrInvalidState) {
-			return s.paths.Ensure()
-		}
 		return RepoErrClosed
 	}
 	return s.paths.Ensure()
