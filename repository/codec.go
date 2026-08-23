@@ -6,8 +6,6 @@ import (
 	"hash/fnv"
 	"sort"
 	"strings"
-
-	"hwj-macgo-0020/domain"
 )
 
 type RepoCodec struct {
@@ -36,19 +34,7 @@ func (c RepoCodec) Unmarshal(data []byte, target interface{}) error {
 	}
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.UseNumber()
-	if err := dec.Decode(target); err != nil {
-		return err
-	}
-	// Probe permits used to be process-local. Drop the reference while
-	// rehydrating aggregates and let the domain rebuild it on demand.
-	if aggregate, ok := target.(*domain.CircuitAggregate); ok {
-		for index := range aggregate.Samples {
-			if aggregate.Samples[index].IsProbe {
-				aggregate.Samples[index].ProbePermit = ""
-			}
-		}
-	}
-	return nil
+	return dec.Decode(target)
 }
 
 func RepoChecksum(payload []byte) uint32 {

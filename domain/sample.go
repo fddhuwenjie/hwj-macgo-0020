@@ -63,12 +63,10 @@ func (s *ResultSample) MarkAsProbe(permitID string) error {
 	if s.IsProbe {
 		return fmt.Errorf("%w: 样本已是探测结果", ErrInvalidSample)
 	}
-	// Mark the sample first so callers can observe that the probe path was
-	// attempted even when the permit reference is rejected below.
-	s.IsProbe = true
 	if permitID == "" {
 		return fmt.Errorf("%w: 探测许可ID不能为空", ErrInvalidSample)
 	}
+	s.IsProbe = true
 	s.ProbePermit = permitID
 	return nil
 }
