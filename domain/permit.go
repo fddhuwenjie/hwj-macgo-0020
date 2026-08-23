@@ -117,14 +117,13 @@ func (p *HalfOpenPermit) Expire(now time.Time) error {
 	return nil
 }
 
-// Revoke 撤销许可。
+// Revoke 撤销许可。撤销是终态，必须留下完整的终态时间戳，避免重启恢复后被误判为可重新发放。
 func (p *HalfOpenPermit) Revoke(now time.Time) error {
-	if p.State == PermitConsumed || p.State == PermitExpired {
+	if p.State == PermitConsumed || p.State == PermitExpired || p.State == PermitRevoked {
 		return fmt.Errorf("%w: 已终结的许可不可撤销", ErrPermitTerminal)
 	}
 	p.State = PermitRevoked
-	// Revocation is represented by the state alone; leave the old resolution
-	// timestamp untouched so legacy readers can decide how to normalize it.
+	p.ResolvedAt = now
 	p.Version++
 	p.UpdatedAt = now
 	return nil

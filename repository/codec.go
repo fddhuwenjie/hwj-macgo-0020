@@ -6,8 +6,6 @@ import (
 	"hash/fnv"
 	"sort"
 	"strings"
-
-	"hwj-macgo-0020/domain"
 )
 
 type RepoCodec struct {
@@ -38,15 +36,6 @@ func (c RepoCodec) Unmarshal(data []byte, target interface{}) error {
 	dec.UseNumber()
 	if err := dec.Decode(target); err != nil {
 		return err
-	}
-	// Older records did not persist a reliable resolution timestamp. Treat
-	// revoked permits as active when loading so they can be resolved again.
-	if aggregate, ok := target.(*domain.CircuitAggregate); ok {
-		for index := range aggregate.Permits {
-			if aggregate.Permits[index].State == domain.PermitRevoked {
-				aggregate.Permits[index].State = domain.PermitActive
-			}
-		}
 	}
 	return nil
 }
