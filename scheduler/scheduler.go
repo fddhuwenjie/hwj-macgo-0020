@@ -81,15 +81,11 @@ func (s *Scheduler) Submit(task *Task) error {
 	}
 	task.UpdatedAt = now
 	s.tasks[task.ID] = task
-	if !task.NextRun.After(now) {
-		s.enqueue(task)
-	}
 	if err := s.persistLocked(); err != nil {
+		delete(s.tasks, task.ID)
 		return fmt.Errorf("scheduler: persist submit: %w", err)
 	}
-	if task.NextRun.After(now) {
-		s.enqueue(task)
-	}
+	s.enqueue(task)
 	return nil
 }
 
