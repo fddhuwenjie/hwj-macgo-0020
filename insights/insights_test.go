@@ -274,6 +274,120 @@ func TestInvalidOptionsAndDuplicateFleetServices(t *testing.T) {
 	}
 }
 
+func TestRecoveryAfterFailureResetsConsecutiveCount(t *testing.T) {
+	now := time.Date(2026, 8, 23, 12, 0, 0, 0, time.UTC)
+	svc := domain.MustNewServiceID("payments-api")
+	gen, err := domain.NewStateGeneration("gen-payments-api-1", svc, 1, now.Add(-2*time.Hour))
+	if err != nil {
+		t.Fatal(err)
+	}
+	gen.RecordFailure(now.Add(-90 * time.Minute))
+	gen.RecordFailure(now.Add(-80 * time.Minute))
+	gen.RecordFailure(now.Add(-70 * time.Minute))
+	gen.RecordSuccess(now.Add(-30 * time.Minute))
+	gen.RecordSuccess(now.Add(-20 * time.Minute))
+	if gen.ConsecFailures != 0 {
+		t.Fatalf("consecutive failures must reset after success observations: got %d", gen.ConsecFailures)
+	}
+}
+
+func TestTrendBucketsUseOnlyOwnSamples(t *testing.T) {
+	now := time.Date(2026, 8, 23, 12, 0, 0, 0, time.UTC)
+	serviceID := domain.MustNewServiceID("orders-api")
+	options := DefaultAnalyzerOptions()
+	options.Lookback = 4 * time.Hour
+	options.BucketWidth = time.Hour
+	analyzer, err := NewAnalyzer(options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshots := []domain.HistorySnapshot{
+		makeSnapshot("s1", serviceID, domain.StateOpen, 0.90, now.Add(-3*time.Hour-30*time.Minute)),
+		makeSnapshot("s2", serviceID, domain.StateOpen, 0.95, now.Add(-3*time.Hour+15*time.Minute)),
+		makeSnapshot("s3", serviceID, domain.StateClosed, 0.02, now.Add(-30*time.Minute)),
+		makeSnapshot("s4", serviceID, domain.StateClosed, 0.00, now.Add(-15*time.Minute)),
+	}
+	report, err := analyzer.BuildServiceReport(serviceID, snapshots, nil, nil, nil, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(report.TrendPoints) == 0 {
+		t.Fatalf("expected populated trend buckets, got none")
+	}
+	failureBucket := report.TrendPoints[0]
+	if failureBucket.FailureRatio < 0.5 {
+		t.Fatalf("first bucket must reflect its own failed samples: got %f", failureBucket.FailureRatio)
+	}
+	current := report.TrendPoints[len(report.TrendPoints)-1]
+	if current.FailureRatio >= 0.1 {
+		t.Fatalf("current bucket must only use its own samples: got %f", current.FailureRatio)
+	}
+}
+
+func TestReportFailureRatioReflectsCurrentBucket(t *testing.T) {
+	now := time.Date(2026, 8, 23, 12, 0, 0, 0, time.UTC)
+	serviceID := domain.MustNewServiceID("billing-api")
+	options := DefaultAnalyzerOptions()
+	options.Lookback = 4 * time.Hour
+	options.BucketWidth = time.Hour
+	analyzer, err := NewAnalyzer(options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshots := []domain.HistorySnapshot{
+		makeSnapshot("s1", serviceID, domain.StateOpen, 0.90, now.Add(-3*time.Hour-time.Minute)),
+		makeSnapshot("s2", serviceID, domain.StateClosed, 0.00, now.Add(-time.Hour+time.Minute)),
+	}
+	report, err := analyzer.BuildServiceReport(serviceID, snapshots, nil, nil, nil, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if report.FailureRatio >= 0.1 {
+		t.Fatalf("report failure ratio must reflect current bucket, not stale failures: got %f", report.FailureRatio)
+	}
+	for _, alert := range report.Alerts {
+		if alert.Code == "high_failure_ratio" {
+			t.Fatalf("stale failure ratio must not trigger high_failure_ratio alert: %+v", alert)
+		}
+	}
+}
+
+func TestCurrentBucketStillWithFailuresIsPreserved(t *testing.T) {
+	now := time.Date(2026, 8, 23, 12, 0, 0, 0, time.UTC)
+	serviceID := domain.MustNewServiceID("shipping-api")
+	options := DefaultAnalyzerOptions()
+	options.Lookback = 4 * time.Hour
+	options.BucketWidth = time.Hour
+	analyzer, err := NewAnalyzer(options)
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshots := []domain.HistorySnapshot{
+		makeSnapshot("s1", serviceID, domain.StateOpen, 0.90, now.Add(-3*time.Hour-time.Minute)),
+		makeSnapshot("s2", serviceID, domain.StateOpen, 0.80, now.Add(-time.Hour+time.Minute)),
+	}
+	report, err := analyzer.BuildServiceReport(serviceID, snapshots, nil, nil, nil, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	current := report.TrendPoints[len(report.TrendPoints)-1]
+	if current.FailureRatio < 0.5 {
+		t.Fatalf("current bucket with ongoing failures must be preserved: got %f", current.FailureRatio)
+	}
+	if report.FailureRatio < 0.5 {
+		t.Fatalf("report failure ratio must reflect current bucket with failures: got %f", report.FailureRatio)
+	}
+	found := false
+	for _, alert := range report.Alerts {
+		if alert.Code == "high_failure_ratio" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("expected high_failure_ratio alert for ongoing failures: %+v", report.Alerts)
+	}
+}
+
 func makeSnapshot(id string, serviceID domain.ServiceID, state domain.State, failureRatio float64, at time.Time) domain.HistorySnapshot {
 	return domain.HistorySnapshot{
 		ID:           id,

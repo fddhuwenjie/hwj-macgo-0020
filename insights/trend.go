@@ -14,7 +14,6 @@ func buildTrendPoints(snapshots []domain.HistorySnapshot, start, end time.Time, 
 	}
 	points := make([]TrendPoint, 0, int(end.Sub(start)/width)+1)
 	position := 0
-	failureTotal := 0.0
 	for bucketStart := start; bucketStart.Before(end); bucketStart = bucketStart.Add(width) {
 		bucketEnd := bucketStart.Add(width)
 		if bucketEnd.After(end) {
@@ -22,6 +21,7 @@ func buildTrendPoints(snapshots []domain.HistorySnapshot, start, end time.Time, 
 		}
 		point := TrendPoint{Start: bucketStart, End: bucketEnd}
 		riskTotal := 0
+		failureTotal := 0.0
 		for position < len(snapshots) && snapshots[position].CapturedAt.Before(bucketEnd) {
 			snapshot := snapshots[position]
 			if !snapshot.CapturedAt.Before(bucketStart) {

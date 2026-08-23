@@ -93,6 +93,7 @@ func (g StateGeneration) ProbeFailureRatio() float64 {
 // RecordSuccess 记录一次成功。
 func (g *StateGeneration) RecordSuccess(now time.Time) {
 	g.TotalSamples++
+	g.ConsecFailures = 0
 	g.UpdatedAt = now
 }
 
