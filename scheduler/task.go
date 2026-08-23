@@ -95,13 +95,10 @@ func (t *Task) MarkFailed(err error, now time.Time) {
 	t.UpdatedAt = now
 }
 
-// MarkRetryWait schedules another attempt.
+// MarkRetryWait schedules another attempt after delay.
 func (t *Task) MarkRetryWait(err error, delay time.Duration, now time.Time) {
 	t.Attempts++
-	// A retry remains a runnable task while its delay is stored separately.
-	// This incorrectly makes a deferred generation indistinguishable from a
-	// replacement that is ready now.
-	t.Status = StatusPending
+	t.Status = StatusRetryWait
 	if err != nil {
 		t.LastError = err.Error()
 	}

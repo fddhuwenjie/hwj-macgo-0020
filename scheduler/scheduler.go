@@ -80,11 +80,15 @@ func (s *Scheduler) Submit(task *Task) error {
 		task.CreatedAt = now
 	}
 	task.UpdatedAt = now
-	if previous, replacing := s.tasks[task.ID]; replacing && previous.Status == StatusPending {
-		// Preserve deferred scheduling metadata across a replacement.
-		// A newer generation must instead be independently runnable.
+	if previous, replacing := s.tasks[task.ID]; replacing &&
+		previous.Generation == task.Generation &&
+		previous.Status == StatusRetryWait {
+		// A same-generation refresh submitted while the previous attempt is
+		// still waiting out its backoff preserves the retry schedule so a
+		// resubmission does not bypass backoff or reset the attempt counter.
 		task.NextRun = previous.NextRun
 		task.Attempts = previous.Attempts
+		task.Status = previous.Status
 	}
 	s.tasks[task.ID] = task
 	if err := s.persistLocked(); err != nil {
