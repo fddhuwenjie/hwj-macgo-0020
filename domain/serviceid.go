@@ -10,10 +10,10 @@ type ServiceID struct {
 	value string
 }
 
-// NewServiceID 创建服务标识，校验格式。
+// NewServiceID 创建服务标识，校验格式。登记时的大小写语义保留，
+// 大小写不同的标识视为不同服务。
 func NewServiceID(value string) (ServiceID, error) {
 	value = strings.TrimSpace(value)
-	value = strings.ToLower(value)
 	if value == "" {
 		return ServiceID{}, ErrInvalidServiceID
 	}

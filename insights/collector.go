@@ -112,19 +112,18 @@ type CollectorSnapshot struct {
 	Plans       []domain.RecoveryPlan
 }
 
-// Snapshot returns an independent view for one service.
+// Snapshot returns an independent view for one service. Only records
+// belonging to the requested service are included; other services' records
+// are invisible so they cannot leak into a per-service report.
 func (c *Collector) Snapshot(serviceID domain.ServiceID) CollectorSnapshot {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
 	key := serviceID.String()
 	result := CollectorSnapshot{ServiceID: serviceID.Copy()}
-	allSnapshots := make([]domain.HistorySnapshot, 0)
-	for _, snapshots := range c.snapshots {
-		for _, item := range snapshots {
-			allSnapshots = append(allSnapshots, item.Copy())
-		}
+	result.Snapshots = make([]domain.HistorySnapshot, len(c.snapshots[key]))
+	for index, item := range c.snapshots[key] {
+		result.Snapshots[index] = item.Copy()
 	}
-	result.Snapshots = allSnapshots
 	result.Transitions = make([]domain.TransitionDecision, len(c.transitions[key]))
 	for index, item := range c.transitions[key] {
 		result.Transitions[index] = item.Copy()

@@ -118,10 +118,13 @@ func selectSnapshots(serviceID domain.ServiceID, source []domain.HistorySnapshot
 		if item.ServiceID.IsZero() || item.CapturedAt.IsZero() {
 			return nil, fmt.Errorf("insights: snapshot has incomplete identity or timestamp")
 		}
+		if !item.ServiceID.Equal(serviceID) {
+			continue
+		}
 		if item.CapturedAt.After(end) {
 			return nil, fmt.Errorf("insights: snapshot %q is in the future", item.ID)
 		}
-		if item.ServiceID.Equal(serviceID) && !item.CapturedAt.Before(start) {
+		if !item.CapturedAt.Before(start) {
 			result = append(result, item.Copy())
 		}
 	}
@@ -143,10 +146,13 @@ func selectTransitions(serviceID domain.ServiceID, source []domain.TransitionDec
 		if item.ServiceID.IsZero() || item.EffectiveAt.IsZero() {
 			return nil, fmt.Errorf("insights: transition has incomplete identity or timestamp")
 		}
+		if !item.ServiceID.Equal(serviceID) {
+			continue
+		}
 		if item.EffectiveAt.After(end) {
 			return nil, fmt.Errorf("insights: transition %q is in the future", item.ID)
 		}
-		if item.ServiceID.Equal(serviceID) && !item.EffectiveAt.Before(start) {
+		if !item.EffectiveAt.Before(start) {
 			result = append(result, item.Copy())
 		}
 	}
@@ -165,10 +171,13 @@ func selectQuarantines(serviceID domain.ServiceID, source []domain.ForcedQuarant
 		if item.ServiceID.IsZero() || item.StartedAt.IsZero() {
 			return nil, fmt.Errorf("insights: quarantine has incomplete identity or timestamp")
 		}
+		if !item.ServiceID.Equal(serviceID) {
+			continue
+		}
 		if item.StartedAt.After(end) {
 			return nil, fmt.Errorf("insights: quarantine %q is in the future", item.ID)
 		}
-		if item.ServiceID.Equal(serviceID) && !item.StartedAt.Before(start) {
+		if !item.StartedAt.Before(start) {
 			result = append(result, item.Copy())
 		}
 	}
@@ -187,10 +196,13 @@ func selectRecoveryPlans(serviceID domain.ServiceID, source []domain.RecoveryPla
 		if item.ServiceID.IsZero() || item.CreatedAt.IsZero() {
 			return nil, fmt.Errorf("insights: recovery plan has incomplete identity or timestamp")
 		}
+		if !item.ServiceID.Equal(serviceID) {
+			continue
+		}
 		if item.CreatedAt.After(end) {
 			return nil, fmt.Errorf("insights: recovery plan %q is in the future", item.ID)
 		}
-		if item.ServiceID.Equal(serviceID) && !item.CreatedAt.Before(start) {
+		if !item.CreatedAt.Before(start) {
 			result = append(result, item.Copy())
 		}
 	}

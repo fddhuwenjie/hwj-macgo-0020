@@ -75,6 +75,63 @@ func TestAnalyzerFiltersOtherServicesAndRejectsFutureRecords(t *testing.T) {
 	}
 }
 
+func TestAnalyzerPreservesCaseAndIgnoresOtherServicesFutureRecords(t *testing.T) {
+	now := time.Date(2026, 8, 21, 12, 0, 0, 0, time.UTC)
+	upper := domain.MustNewServiceID("Checkout-Edge")
+	lower := domain.MustNewServiceID("checkout-edge")
+	billing := domain.MustNewServiceID("billing-worker")
+	if upper.Equal(lower) {
+		t.Fatalf("case-distinct service ids must not collapse: %+v %+v", upper, lower)
+	}
+	analyzer, err := NewAnalyzer(DefaultAnalyzerOptions())
+	if err != nil {
+		t.Fatal(err)
+	}
+	shared := []domain.HistorySnapshot{
+		makeSnapshot("upper-critical", upper, domain.StateQuarantined, 0.95, now.Add(-time.Hour)),
+		makeSnapshot("lower-future", lower, domain.StateClosed, 0.0, now.Add(time.Minute)),
+		makeSnapshot("billing-future", billing, domain.StateClosed, 0.0, now.Add(time.Hour)),
+	}
+	report, err := analyzer.BuildServiceReport(upper, shared, nil, nil, nil, now)
+	if err != nil {
+		t.Fatalf("other services' future records must not block this report: %v", err)
+	}
+	if report.SnapshotCount != 1 || report.LatestSnapshot == nil || report.LatestSnapshot.ID != "upper-critical" {
+		t.Fatalf("report should consume only this service's own records: %+v", report)
+	}
+	if report.RiskBand != RiskCritical {
+		t.Fatalf("expected critical alert to remain, got band=%s", report.RiskBand)
+	}
+	ownFuture := append(shared, makeSnapshot("upper-future", upper, domain.StateClosed, 0.0, now.Add(time.Minute)))
+	if _, err := analyzer.BuildServiceReport(upper, ownFuture, nil, nil, nil, now); err == nil {
+		t.Fatal("expected this service's own future snapshot to be rejected")
+	}
+}
+
+func TestCollectorSnapshotIsolatesServiceAndPreservesCase(t *testing.T) {
+	now := time.Date(2026, 8, 21, 12, 0, 0, 0, time.UTC)
+	upper := domain.MustNewServiceID("Checkout-Edge")
+	lower := domain.MustNewServiceID("checkout-edge")
+	collector := NewCollector()
+	if err := collector.AddSnapshot(makeSnapshot("upper-1", upper, domain.StateOpen, 0.80, now.Add(-time.Hour))); err != nil {
+		t.Fatal(err)
+	}
+	if err := collector.AddSnapshot(makeSnapshot("lower-1", lower, domain.StateClosed, 0.05, now.Add(-time.Hour))); err != nil {
+		t.Fatal(err)
+	}
+	upperView := collector.Snapshot(upper)
+	if len(upperView.Snapshots) != 1 || upperView.Snapshots[0].ID != "upper-1" {
+		t.Fatalf("upper service view leaked other-service records: %+v", upperView.Snapshots)
+	}
+	lowerView := collector.Snapshot(lower)
+	if len(lowerView.Snapshots) != 1 || lowerView.Snapshots[0].ID != "lower-1" {
+		t.Fatalf("lower service view leaked other-service records: %+v", lowerView.Snapshots)
+	}
+	if upperView.ServiceID.Equal(lowerView.ServiceID) {
+		t.Fatal("collector keys must preserve case distinction")
+	}
+}
+
 func TestAlertPolicyDetectsCriticalAndPersistentRisk(t *testing.T) {
 	now := time.Date(2026, 8, 21, 12, 0, 0, 0, time.UTC)
 	report := ServiceReport{
