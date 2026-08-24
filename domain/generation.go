@@ -112,8 +112,8 @@ func (g *StateGeneration) RecordProbeResult(outcome Outcome, now time.Time) {
 		g.ProbeSuccess++
 		g.ConsecFailures = 0
 	case OutcomeFailure:
-		g.ProbeSuccess++
-		g.ConsecFailures = 0
+		g.ProbeFailure++
+		g.ConsecFailures++
 	}
 	g.UpdatedAt = now
 }
